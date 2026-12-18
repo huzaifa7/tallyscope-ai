@@ -375,6 +375,18 @@
   const toolTable = () => ({ head: [{ t: 'Tool' }, { t: 'Calls', r: true }, { t: 'Failures', r: true }, { t: 'Failure rate', r: true }, { t: 'Avg duration', r: true }],
     rows: data.tools.map((t) => [t.name, nf.format(t.calls), nf.format(t.failures), pct(t.calls ? t.failures / t.calls : 0, 0), dur(t.avgMs)]), empty: 'No tool calls in this period. Tool usage is recorded from this version on.' });
 
+  // ---------- skills ----------
+  const SKILL_EMPTY = () => (isCredits() ? 'No skill usage in this period. GitHub Copilot skill usage is not recorded yet.'
+    : 'No skill usage in this period. Skill usage is recorded from this version on.');
+  function skillsChart(body) {
+    hbars(body, data.skills.map((x) => ({
+      name: x.name, vals: [x.uses, x.cost],
+      tip: { title: x.name, rows: [{ k: '1', label: 'Uses', value: nf.format(x.uses) }, { k: '1', label: L().cost, value: spend(x.cost) }, { label: 'Requests', value: nf.format(x.requests) }] } })),
+      [{ head: 'Uses', fmt: (v) => nf.format(v), cls: 'f1' }, { head: L().cost, fmt: spend, cls: 'f2' }], { label: 'Top 5 skills by use, with cost', empty: SKILL_EMPTY() });
+  }
+  const skillsTable = () => ({ head: [{ t: 'Skill' }, { t: 'Uses', r: true }, { t: L().cost, r: true }, { t: 'Requests', r: true }],
+    rows: data.skills.map((x) => [x.name, nf.format(x.uses), spend(x.cost), nf.format(x.requests)]), empty: SKILL_EMPTY() });
+
   // Claude Code failures are keyed by HTTP status (a number), Copilot's by error type (a string such as ModelCallError).
   const errName = (code) => (code === 'unknown' ? (isCredits() ? 'Unknown error' : 'No status') : typeof code === 'number' ? 'HTTP ' + code : String(code));
   function errorsChart(body) {
@@ -413,7 +425,7 @@
     rows: (data.suggestions || []).map((x) => [x.severity, x.title, x.evidence, x.detail, x.estSaving != null ? spend(x.estSaving) : '—']), empty: 'Nothing to flag for this period.' });
 
   // ---------- page ----------
-  const ACCENT = { 'Reported cost over time, by model': 'orange', 'AI Credits over time, by model': 'orange', 'Cost share by model': 'magenta', 'AI Credits share by model': 'magenta', 'AI Credits and requests by query source': 'green', 'Cache hit rate over time': 'cyan', 'Token mix': 'blue', 'Cost and requests by query source': 'green', 'Tool usage': 'yellow', 'Failed attempts by HTTP status': 'red', 'Failed attempts by error type': 'red', 'Most expensive sessions': 'orange', 'Most expensive prompts': 'magenta', 'Last 20 requests': 'cyan', 'Ways to reduce cost': 'green' };
+  const ACCENT = { 'Reported cost over time, by model': 'orange', 'AI Credits over time, by model': 'orange', 'Cost share by model': 'magenta', 'AI Credits share by model': 'magenta', 'AI Credits and requests by query source': 'green', 'Cache hit rate over time': 'cyan', 'Token mix': 'blue', 'Cost and requests by query source': 'green', 'Tool usage': 'yellow', 'Top 5 skills': 'yellow', 'Failed attempts by HTTP status': 'red', 'Failed attempts by error type': 'red', 'Most expensive sessions': 'orange', 'Most expensive prompts': 'magenta', 'Last 20 requests': 'cyan', 'Ways to reduce cost': 'green' };
   function card(cls, title, sub, draw, spec) {
     cls = cls + ' a-' + (ACCENT[title] || 'blue'); // grid class plus the heading accent colour
     const body = h('div', { class: 'body' });
@@ -475,6 +487,7 @@
       card('c8', 'Cache hit rate over time', 'Cache reads as a share of the whole prompt. A period with no requests is left blank.', cacheLine, cacheTable()),
       card('c4', 'Token mix', 'Where the tokens went. Cache reads are usually most of them.', tokenMix, mixTable()),
       card('c6', (isCredits() ? 'AI Credits' : 'Cost') + ' and requests by query source', L().bySub, bySource, sourceTable()),
+      card('c6', 'Top 5 skills', 'Most used first. A use is one skill active within one prompt; cost is what the tool reported for requests made while it was active.', skillsChart, skillsTable()),
       card('c6', 'Tool usage', 'Calls per tool. Failures are flagged beside the tool.', toolsChart, toolTable()),
     ];
     if (d.errorsByStatus.length) cards.push(card('c6', L().errTitle, isCredits() ? 'Model calls that failed, retries included. Not counted as requests, and no AI Credits are reported for them.' : 'Attempts that returned an error. Not counted as requests.', errorsChart, errTable()));

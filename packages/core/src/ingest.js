@@ -8,6 +8,8 @@ const { eventsFromResourceSpans, eventFromFileSpan } = require('./copilot');
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 const numish = (v) => { const n = typeof v === 'string' && v.trim() !== '' ? Number(v) : v; return typeof n === 'number' && Number.isFinite(n) ? n : undefined; };
 const str = (v) => (typeof v === 'string' && v ? v : undefined);
+// Skill names come from the telemetry as free text: keep a bounded plain string only.
+const skillName = (v) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 80) : undefined);
 
 /**
  * `api_request` (success, carries tokens) and `api_error` (failed attempt, no tokens) -> UsageEvent.
@@ -70,6 +72,9 @@ function logToUsageEvent(a, resource, tsNano) {
     speed: str(a['speed']),
     cacheWrite5mTokens: num(a['cache_creation_5m_tokens']),
     cacheWrite1hTokens: num(a['cache_creation_1h_tokens']),
+    // Skill active for this request (Skill tool or a / command, inherited by subagents). Third-party plugin skills
+    // can arrive as "third-party" unless the user set OTEL_LOG_TOOL_DETAILS=1; that is shown as-is, never guessed.
+    skill: skillName(a['skill.name']),
   };
 }
 

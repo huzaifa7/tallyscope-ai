@@ -116,3 +116,25 @@ test('no Claude Code data: the dashboard opens on Copilot; unknown source falls 
   assert.equal(buildDashboard(ev, { now: NOW, source: 'nope' }).source, 'copilot');
   assert.equal(buildDashboard([], { now: NOW }).source, 'claude-code');
 });
+
+test('skills: top 5 by uses (most first), uses = skill active per prompt, cost from the requests themselves', () => {
+  const sk = (name, prompt, cost = 0.1) => req(at(0, 10), { skill: name, promptId: prompt, costUsd: cost });
+  const ev = [
+    sk('pdf', 'p1'), sk('pdf', 'p1'), sk('pdf', 'p1'), sk('pdf', 'p2', 0.5),   // 2 uses, 4 requests, 0.8
+    sk('docx', 'p3'), sk('docx', 'p4'), sk('docx', 'p5'),                       // 3 uses
+    sk('a', 'p6'), sk('b', 'p7'), sk('c', 'p8'), sk('d', 'p9'),                 // 1 use each (4 skills)
+    req(at(0, 11)),                                                             // no skill: not counted
+  ];
+  const d = buildDashboard(ev, { range: 'today', now: NOW });
+  assert.equal(d.skills.length, 5);
+  assert.deepEqual(d.skills.map((s) => s.name).slice(0, 2), ['docx', 'pdf']);
+  const pdf = d.skills.find((s) => s.name === 'pdf');
+  assert.equal(pdf.uses, 2); assert.equal(pdf.requests, 4); assert.ok(Math.abs(pdf.cost - 0.8) < 1e-9);
+  for (let i = 1; i < d.skills.length; i++) assert.ok(d.skills[i - 1].uses >= d.skills[i].uses);
+});
+
+test('skills: none recorded -> empty list; other tool is not mixed in', () => {
+  assert.deepEqual(buildDashboard([req(at(0, 10))], { range: 'today', now: NOW }).skills, []);
+  const mixed = [req(at(0, 10), { skill: 'pdf', promptId: 'p' }), { ...req(at(0, 10), { skill: 'x', promptId: 'q' }), source: 'copilot', aiCredits: 1 }];
+  assert.deepEqual(buildDashboard(mixed, { range: 'today', now: NOW, source: 'claude-code' }).skills.map((s) => s.name), ['pdf']);
+});
