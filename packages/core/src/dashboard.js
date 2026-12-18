@@ -131,13 +131,29 @@ function buildDashboard(allEvents, { range = 'today', now = Date.now(), source =
     }
   }
 
-  // Skills: cost and requests are the tool's own figures for requests made while a skill was active (no estimate).
-  // A "use" is one skill active within one prompt, so a skill that runs many requests is still one use.
+  // Skills. A "use" is one skill active within one prompt, so a skill that runs many requests is still one use.
+  // Claude Code tags every request with the active skill, so its cost and requests are the tool's own figures.
+  // Copilot only records the skill TOOL CALL, so each request is attributed to the latest skill called earlier in
+  // the same prompt: an estimate (skillsEstimated), because the skill's effect on later calls cannot be isolated.
   const skill = new Map();
-  for (const e of reqs) {
-    if (!e.skill) continue;
-    const x = skill.get(e.skill) ?? { name: e.skill, uses: new Set(), requests: 0, cost: 0 };
-    x.uses.add(e.promptId ?? `${e.sessionId ?? 'unknown'}@${e.tsMs}`); x.requests++; x.cost += costOf(e); skill.set(e.skill, x);
+  const credit = (name, promptKey, e) => {
+    const x = skill.get(name) ?? { name, uses: new Set(), requests: 0, cost: 0 };
+    x.uses.add(promptKey); if (e) { x.requests++; x.cost += costOf(e); } skill.set(name, x);
+  };
+  if (source === 'copilot') {
+    const calls = new Map();
+    for (const e of inRange) if (e.kind === 'tool' && e.skill && e.promptId) (calls.get(e.promptId) ?? calls.set(e.promptId, []).get(e.promptId)).push(e);
+    for (const [pid, list] of calls) {
+      list.sort((a, b) => a.tsMs - b.tsMs);
+      for (const c of list) credit(c.skill, pid, null);
+      for (const e of reqs) {
+        if (e.promptId !== pid) continue;
+        const latest = [...list].reverse().find((c) => c.tsMs < e.tsMs);
+        if (latest) credit(latest.skill, pid, e);
+      }
+    }
+  } else {
+    for (const e of reqs) if (e.skill) credit(e.skill, e.promptId ?? `${e.sessionId ?? 'unknown'}@${e.tsMs}`, e);
   }
   const skills = [...skill.values()].map((x) => ({ name: x.name, uses: x.uses.size, requests: x.requests, cost: x.cost }))
     .sort((a, b) => b.uses - a.uses || b.cost - a.cost || a.name.localeCompare(b.name)).slice(0, SKILLS_SHOWN);
@@ -159,7 +175,7 @@ function buildDashboard(allEvents, { range = 'today', now = Date.now(), source =
     tokenMix: mix,
     sessions: top([...session.values()].map((s) => ({ ...s, models: [...s.models] })), 8, 'cost'),
     tools: top([...tool.values()].map((t) => ({ name: t.name, calls: t.calls, failures: t.failures, avgMs: t.timed ? t.ms / t.timed : null })), 8, 'calls'),
-    skills,
+    skills, skillsEstimated: source === 'copilot',
     suggestions: buildSuggestions({ reqs, errors: cur.errors, source, costOf }),
     errorsByStatus: [...status.entries()].map(([code, count]) => ({ code, count })).sort((a, b) => b.count - a.count),
     prompts: top([...prompt.values()].map((p) => ({ id: p.id, cost: p.cost, requests: p.requests, tools: p.tools, startMs: p.startMs, durationMs: p.endMs - p.startMs })), 8, 'cost'),

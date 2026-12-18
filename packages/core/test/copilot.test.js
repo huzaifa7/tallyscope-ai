@@ -166,3 +166,27 @@ test('receiver /health reports the Copilot file it follows', async () => {
     assert.deepEqual(await (await fetch(`http://127.0.0.1:${r.port}/health`)).json(), { ok: true, version: '9.9.9', copilotFile: 'C:/x/copilot.jsonl' });
   } finally { await r.close(); }
 });
+
+// Shape from the VS Code monitoring docs: execute_tool spans carry github.copilot.tool.parameters.skill_name for skill calls.
+const span = (id, parent, op, endS, attrs = {}) => JSON.stringify({ type: 'span', traceId: 't1', spanId: id, parentSpanId: parent, name: op, startTime: [endS - 1, 0], endTime: [endS, 0],
+  attributes: { 'gen_ai.operation.name': op, 'gen_ai.provider.name': 'github', 'gen_ai.conversation.id': 'c1', ...attrs }, status: { code: 0 }, resource: { attributes: { 'service.name': 'github-copilot' } }, instrumentationScope: { name: 'github.copilot' } });
+const chat = (id, parent, endS, aiu) => span(id, parent, 'chat', endS, { 'gen_ai.request.model': 'm', 'gen_ai.usage.input_tokens': 100, 'gen_ai.usage.output_tokens': 10, 'github.copilot.nano_aiu': aiu * 1e9 });
+const skillCall = (id, parent, endS, name) => span(id, parent, 'execute_tool', endS, { 'gen_ai.tool.name': 'skill', 'github.copilot.tool.parameters.skill_name': name });
+
+test('Copilot skill calls: name kept on the tool event; cost estimated from the requests that follow it in the same prompt', () => {
+  const now = new Date(2026, 11, 6, 15).getTime(), base = Math.floor(now / 1000) - 3600;
+  const lines = [
+    chat('c1', 'P1', base + 1, 1),                 // before any skill: not attributed
+    skillCall('s1', 'P1', base + 2, 'pdf'),
+    chat('c2', 'P1', base + 3, 2), chat('c3', 'P1', base + 4, 3),   // after pdf: 5 credits
+    skillCall('s2', 'P1', base + 5, 'docx'),
+    chat('c4', 'P1', base + 6, 10),                // after docx: 10 credits
+    skillCall('s3', 'P2', base + 20, 'pdf'), chat('c5', 'P2', base + 21, 4), // second use of pdf: +4
+    span('x', 'P3', 'execute_tool', base + 30, { 'gen_ai.tool.name': 'view' }), chat('c6', 'P3', base + 31, 7), // not a skill
+  ];
+  const ev = lines.flatMap((l) => extractUsageEvents(l));
+  assert.deepEqual(ev.filter((e) => e.skill).map((e) => e.skill), ['pdf', 'docx', 'pdf']);
+  const d = buildDashboard(ev, { range: 'today', now, source: 'copilot' });
+  assert.equal(d.skillsEstimated, true);
+  assert.deepEqual(d.skills.map((s) => [s.name, s.uses, s.requests, s.cost]), [['pdf', 2, 3, 9], ['docx', 1, 1, 10]]);
+});

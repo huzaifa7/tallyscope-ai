@@ -376,15 +376,18 @@
     rows: data.tools.map((t) => [t.name, nf.format(t.calls), nf.format(t.failures), pct(t.calls ? t.failures / t.calls : 0, 0), dur(t.avgMs)]), empty: 'No tool calls in this period. Tool usage is recorded from this version on.' });
 
   // ---------- skills ----------
-  const SKILL_EMPTY = () => (isCredits() ? 'No skill usage in this period. GitHub Copilot skill usage is not recorded yet.'
-    : 'No skill usage in this period. Skill usage is recorded from this version on.');
+  const SKILL_EMPTY = () => 'No skill usage in this period. Skill usage is recorded from this version on.';
+  const skillCost = () => (data.skillsEstimated ? 'Est. ' + L().lower : L().cost);
+  const skillSub = () => (data.skillsEstimated
+    ? 'Most used first. A use is one skill called within one prompt. Copilot does not tag requests with a skill, so the cost is an estimate: the AI Credits of the requests that followed the skill call in that prompt.'
+    : 'Most used first. A use is one skill active within one prompt; cost is what Claude Code reported for requests made while it was active.');
   function skillsChart(body) {
     hbars(body, data.skills.map((x) => ({
       name: x.name, vals: [x.uses, x.cost],
-      tip: { title: x.name, rows: [{ k: '1', label: 'Uses', value: nf.format(x.uses) }, { k: '1', label: L().cost, value: spend(x.cost) }, { label: 'Requests', value: nf.format(x.requests) }] } })),
-      [{ head: 'Uses', fmt: (v) => nf.format(v), cls: 'f1' }, { head: L().cost, fmt: spend, cls: 'f2' }], { label: 'Top 5 skills by use, with cost', empty: SKILL_EMPTY() });
+      tip: { title: x.name, rows: [{ k: '1', label: 'Uses', value: nf.format(x.uses) }, { k: '1', label: skillCost(), value: spend(x.cost) }, { label: 'Requests', value: nf.format(x.requests) }] } })),
+      [{ head: 'Uses', fmt: (v) => nf.format(v), cls: 'f1' }, { head: skillCost(), fmt: spend, cls: 'f2' }], { label: 'Top 5 skills by use, with cost', empty: SKILL_EMPTY() });
   }
-  const skillsTable = () => ({ head: [{ t: 'Skill' }, { t: 'Uses', r: true }, { t: L().cost, r: true }, { t: 'Requests', r: true }],
+  const skillsTable = () => ({ head: [{ t: 'Skill' }, { t: 'Uses', r: true }, { t: skillCost(), r: true }, { t: 'Requests', r: true }],
     rows: data.skills.map((x) => [x.name, nf.format(x.uses), spend(x.cost), nf.format(x.requests)]), empty: SKILL_EMPTY() });
 
   // Claude Code failures are keyed by HTTP status (a number), Copilot's by error type (a string such as ModelCallError).
@@ -487,7 +490,7 @@
       card('c8', 'Cache hit rate over time', 'Cache reads as a share of the whole prompt. A period with no requests is left blank.', cacheLine, cacheTable()),
       card('c4', 'Token mix', 'Where the tokens went. Cache reads are usually most of them.', tokenMix, mixTable()),
       card('c6', (isCredits() ? 'AI Credits' : 'Cost') + ' and requests by query source', L().bySub, bySource, sourceTable()),
-      card('c6', 'Top 5 skills', 'Most used first. A use is one skill active within one prompt; cost is what the tool reported for requests made while it was active.', skillsChart, skillsTable()),
+      card('c6', 'Top 5 skills', skillSub(), skillsChart, skillsTable()),
       card('c6', 'Tool usage', 'Calls per tool. Failures are flagged beside the tool.', toolsChart, toolTable()),
     ];
     if (d.errorsByStatus.length) cards.push(card('c6', L().errTitle, isCredits() ? 'Model calls that failed, retries included. Not counted as requests, and no AI Credits are reported for them.' : 'Attempts that returned an error. Not counted as requests.', errorsChart, errTable()));
