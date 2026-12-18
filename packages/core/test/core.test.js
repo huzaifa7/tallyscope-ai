@@ -153,3 +153,11 @@ test('receiver: /health reports its version; /shutdown is guarded and closes the
     await assert.rejects(fetch(base + '/health'));
   } finally { await r.close(); }
 });
+
+test('api_request carries the active skill (bounded string), absent when none', () => {
+  assert.equal(extractUsageEvents(JSON.stringify(cc({ 'skill.name': 'pdf' })))[0].skill, 'pdf');
+  assert.equal(extractUsageEvents(JSON.stringify(cc({ 'skill.name': 'third-party' })))[0].skill, 'third-party');
+  assert.equal(extractUsageEvents(JSON.stringify(cc({ 'skill.name': 'x'.repeat(200) })))[0].skill.length, 80);
+  assert.equal(extractUsageEvents(JSON.stringify(cc()))[0].skill, undefined);
+  assert.equal(extractUsageEvents(JSON.stringify(cc({ 'skill.name': '  ' })))[0].skill, undefined);
+});

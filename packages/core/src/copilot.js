@@ -38,7 +38,9 @@ function spanToUsageEvent(s) {
   const failed = s.statusCode === 2 || a['error.type'] !== undefined; // OTel status ERROR = 2
 
   if (op === 'execute_tool') {
-    return { ...base, kind: 'tool', tool: str(a['gen_ai.tool.name']), success: !failed };
+    // Documented for skill invocations and not content-capture only: the skill's name (bounded plain string).
+    const skill = str(a['github.copilot.tool.parameters.skill_name']);
+    return { ...base, kind: 'tool', tool: str(a['gen_ai.tool.name']), success: !failed, ...(skill ? { skill: skill.trim().slice(0, 80) } : {}) };
   }
   if (op !== 'chat') return null;
 

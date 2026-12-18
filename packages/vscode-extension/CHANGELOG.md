@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- New "Top 5 skills" bar chart (Claude Code and GitHub Copilot): skills ordered by use, most used first, with the cost Claude Code reported for the requests made while each skill was active. Skill names come from the `skill.name` attribute on `api_request` events; no setting is needed for built-in, bundled, user-defined and official-marketplace skills. Third-party plugin skills can appear as `third-party` unless `OTEL_LOG_TOOL_DETAILS=1` is set (or Claude Code is v2.1.348 or later). Skill usage is recorded from this version on. GitHub Copilot skills are counted from the skill name on its `execute_tool` spans; Copilot does not tag requests with a skill, so their cost is an estimate (AI Credits of the requests that follow the skill call within the same prompt) and is labelled as such.
 - New "Ways to reduce cost" card on the dashboard, for Claude Code and GitHub Copilot. It reads your own usage in the selected period and flags up to five issues: low cache hit rate, context growth within long sessions, a pricier model on light requests, high reasoning effort, cache-write churn (Claude Code), retries from failed attempts, many model calls per prompt, helper-call spend (Claude Code) and one prompt dominating spend. Each shows its evidence and what to do. Savings are shown only where observed spend allows an upper estimate. Needs at least 20 requests in the period.
 
 ## 0.0.3

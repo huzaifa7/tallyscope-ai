@@ -55,6 +55,8 @@ Set these, for example in the `env` block of `~/.claude/settings.json`:
 
 `OTEL_EXPORTER_OTLP_PROTOCOL` must be `http/json`. `OTEL_METRICS_EXPORTER` is optional: metrics are accepted and ignored.
 
+The "Top 5 skills" chart uses the `skill.name` attribute Claude Code puts on each request. Third-party plugin skill names are shown as `third-party` unless you also set `OTEL_LOG_TOOL_DETAILS=1`, which additionally exports tool parameters (Tallyscope still keeps only the skill name).
+
 ### GitHub Copilot in VS Code (Copilot Chat)
 
 Run `Tallyscope AI: Configure GitHub Copilot`, or add these to your VS Code user settings:
