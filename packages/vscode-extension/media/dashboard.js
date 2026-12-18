@@ -400,8 +400,20 @@
       rows: data.recent.map((e) => [when(e.tsMs), short(e.model ?? 'unknown'), e.source ?? '—', nf.format(e.input), nf.format(e.output), nf.format(e.cacheRead), dur(e.ttftMs), e.cost == null ? '—' : spend(e.cost)]), empty: 'No requests in this period.' };
   }
 
+  // ---------- suggestions ----------
+  function suggestionsCard(body) {
+    const list = data.suggestions || [];
+    if (!list.length) return body.append(h('p', { class: 'muted', text: 'Nothing to flag for this period. Suggestions need at least 20 requests to be meaningful.' }));
+    body.append(h('ul', { class: 'sugg' }, list.map((x) => h('li', { class: 'sev-' + x.severity },
+      h('div', { class: 'st' }, h('span', { class: 'badge', text: x.severity }), h('strong', { text: x.title }),
+        x.estSaving != null ? h('span', { class: 'save', text: 'up to ' + spend(x.estSaving) + (isCredits() ? ' AI Credits' : '') + ' saved' }) : null),
+      h('div', { text: x.evidence }), h('div', { class: 'muted', text: x.detail })))));
+  }
+  const suggestionsTable = () => ({ head: [{ t: 'Severity' }, { t: 'Suggestion' }, { t: 'Evidence' }, { t: 'What to do' }, { t: 'Est. saving', r: true }],
+    rows: (data.suggestions || []).map((x) => [x.severity, x.title, x.evidence, x.detail, x.estSaving != null ? spend(x.estSaving) : '—']), empty: 'Nothing to flag for this period.' });
+
   // ---------- page ----------
-  const ACCENT = { 'Reported cost over time, by model': 'orange', 'AI Credits over time, by model': 'orange', 'Cost share by model': 'magenta', 'AI Credits share by model': 'magenta', 'AI Credits and requests by query source': 'green', 'Cache hit rate over time': 'cyan', 'Token mix': 'blue', 'Cost and requests by query source': 'green', 'Tool usage': 'yellow', 'Failed attempts by HTTP status': 'red', 'Failed attempts by error type': 'red', 'Most expensive sessions': 'orange', 'Most expensive prompts': 'magenta', 'Last 20 requests': 'cyan' };
+  const ACCENT = { 'Reported cost over time, by model': 'orange', 'AI Credits over time, by model': 'orange', 'Cost share by model': 'magenta', 'AI Credits share by model': 'magenta', 'AI Credits and requests by query source': 'green', 'Cache hit rate over time': 'cyan', 'Token mix': 'blue', 'Cost and requests by query source': 'green', 'Tool usage': 'yellow', 'Failed attempts by HTTP status': 'red', 'Failed attempts by error type': 'red', 'Most expensive sessions': 'orange', 'Most expensive prompts': 'magenta', 'Last 20 requests': 'cyan', 'Ways to reduce cost': 'green' };
   function card(cls, title, sub, draw, spec) {
     cls = cls + ' a-' + (ACCENT[title] || 'blue'); // grid class plus the heading accent colour
     const body = h('div', { class: 'body' });
@@ -457,6 +469,7 @@
     if (!d.sources.includes(d.source)) { app.append(setup()); return; }
     app.append(filters(), tiles());
     const cards = [
+      card('c12', 'Ways to reduce cost', 'Based on your own usage in this period. Savings are upper estimates from observed spend, never guarantees.', suggestionsCard, suggestionsTable()),
       card('c8', L().cost + ' over time, by model', d.unit === 'hour' ? 'Per hour, today' : 'Per day', costOverTime, costTable()),
       card('c4', L().share, null, donut, shareTable()),
       card('c8', 'Cache hit rate over time', 'Cache reads as a share of the whole prompt. A period with no requests is left blank.', cacheLine, cacheTable()),

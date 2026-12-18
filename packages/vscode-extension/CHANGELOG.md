@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- New "Ways to reduce cost" card on the dashboard, for Claude Code and GitHub Copilot. It reads your own usage in the selected period and flags up to five issues: low cache hit rate, context growth within long sessions, a pricier model on light requests, high reasoning effort, cache-write churn (Claude Code), retries from failed attempts, many model calls per prompt, helper-call spend (Claude Code) and one prompt dominating spend. Each shows its evidence and what to do. Savings are shown only where observed spend allows an upper estimate. Needs at least 20 requests in the period.
+
 ## 0.0.3
 - GitHub Copilot usage (VS Code and Copilot CLI) is collected: the receiver accepts Copilot's OpenTelemetry spans on `/v1/traces`, and can follow Copilot's file exporter output (`tallyscope.copilotFile`). Copilot cost is stored as the AI Credits Copilot reports, never converted to USD. Repository, organisation and user identity fields are never stored.
 - New command `Tallyscope AI: Configure GitHub Copilot` points GitHub Copilot in VS Code at the receiver.

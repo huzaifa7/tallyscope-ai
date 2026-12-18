@@ -136,3 +136,10 @@ td.bar { min-width: 160px; }
   .f1, .f2, .f3, .f4, .f5, .f6, .fo { stroke: CanvasText; stroke-width: 1; }
   .cell-bar .fill { background: Highlight; }
 }
+
+.sugg { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.sugg li { padding: 8px 12px; border-radius: 8px; background: var(--wash); box-shadow: inset 3px 0 0 var(--sev, var(--a-blue)); }
+.sugg li.sev-high { --sev: var(--a-red); } .sugg li.sev-medium { --sev: var(--a-orange); } .sugg li.sev-low { --sev: var(--a-blue); }
+.sugg .st { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 2px; }
+.sugg .badge { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink2); border: 1px solid var(--hair); border-radius: 6px; padding: 0 6px; }
+.sugg .save { margin-left: auto; color: var(--ink2); font-size: 11.5px; }

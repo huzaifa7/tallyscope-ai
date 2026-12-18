@@ -4,6 +4,7 @@
 // Days and hours are the machine's LOCAL calendar, because "today" means the user's today.
 // One tool at a time: Claude Code spend is reported USD, GitHub Copilot spend is reported AI Credits.
 // The two units are never added together, so every "cost" figure below is in the chosen tool's unit.
+const { buildSuggestions } = require('./suggestions');
 
 const isRequest = (e) => e.kind !== 'tool' && e.kind !== 'error'; // old lines have no kind: they are requests
 const sourceOf = (e) => e.source ?? 'claude-code'; // lines from before Copilot support have no source
@@ -146,6 +147,7 @@ function buildDashboard(allEvents, { range = 'today', now = Date.now(), source =
     tokenMix: mix,
     sessions: top([...session.values()].map((s) => ({ ...s, models: [...s.models] })), 8, 'cost'),
     tools: top([...tool.values()].map((t) => ({ name: t.name, calls: t.calls, failures: t.failures, avgMs: t.timed ? t.ms / t.timed : null })), 8, 'calls'),
+    suggestions: buildSuggestions({ reqs, errors: cur.errors, source, costOf }),
     errorsByStatus: [...status.entries()].map(([code, count]) => ({ code, count })).sort((a, b) => b.count - a.count),
     prompts: top([...prompt.values()].map((p) => ({ id: p.id, cost: p.cost, requests: p.requests, tools: p.tools, startMs: p.startMs, durationMs: p.endMs - p.startMs })), 8, 'cost'),
     recent: [...reqs].sort((a, b) => b.tsMs - a.tsMs).slice(0, 20).map((e) => ({
