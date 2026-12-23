@@ -186,4 +186,4 @@ function buildDashboard(allEvents, { range = 'today', now = Date.now(), source =
   };
 }
 
-module.exports = { buildDashboard };
+module.exports = { buildDashboard, windowFor };

@@ -84,3 +84,17 @@ test('dashboard payload carries suggestions for the shown tool only', () => {
   assert.ok(ids(d.suggestions).includes('low-cache-hit'));
   assert.deepEqual(buildDashboard([...cc, ...cp], { range: 'today', now, source: 'copilot' }).suggestions, []);
 });
+
+test('suggestReport: shows every measurement with its threshold, fired or not; says so when data is thin', () => {
+  const { suggestReport } = require('../src');
+  const now = new Date(2026, 11, 6, 15).getTime();
+  const evs = many(30, { tsMs: now - 3600e3, cacheReadTokens: 100, inputTokens: 9000, cacheWriteTokens: 0 });
+  const r = suggestReport(evs, { range: 'today', now });
+  assert.match(r, /claude-code, today/);
+  assert.match(r, /low-cache-hit\s+cache hit rate \(fires below\)\s+1\.1%\s+60\.0%\s+YES/);
+  assert.match(r, /cache-write-churn\s.*\bno$/m); // a silent rule still shows its number
+  assert.match(r, /Would show \d+ suggestion/);
+  assert.match(suggestReport(evs.slice(0, 5), { range: 'today', now }), /Fewer than 20 requests/);
+  assert.throws(() => suggestReport(evs, { range: 'year' }), /range must be/);
+  assert.match(suggestReport([], { now }), /0 requests/);
+});
