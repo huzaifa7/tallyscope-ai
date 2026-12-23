@@ -190,3 +190,12 @@ test('Copilot skill calls: name kept on the tool event; cost estimated from the 
   assert.equal(d.skillsEstimated, true);
   assert.deepEqual(d.skills.map((s) => [s.name, s.uses, s.requests, s.cost]), [['pdf', 2, 3, 9], ['docx', 1, 1, 10]]);
 });
+
+test('Copilot skill call (REAL capture, CLI 1.0.129): gen_ai.skill.name is read and reaches the skills chart', () => {
+  const ev = fx('copilot-cli-skill.file.jsonl').split('\n').filter(Boolean).flatMap((l) => extractUsageEvents(l));
+  assert.deepEqual(ev.filter((e) => e.kind === 'tool').map((e) => [e.tool, e.skill]), [['skill', 'tally-demo']]);
+  assert.equal(ev.filter((e) => e.kind === 'request').length, 2);
+  assert.doesNotMatch(JSON.stringify(ev), LEAKS);
+  const d = buildDashboard(ev, { range: 'today', now: Math.max(...ev.map((e) => e.tsMs)) + 1000, source: 'copilot' });
+  assert.deepEqual(d.skills.map((s) => [s.name, s.uses, s.requests]), [['tally-demo', 1, 1]]); // only the call that followed the skill
+});
