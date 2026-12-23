@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-const { Ledger, FileTailer, startReceiver, defaultDataFile, importFile } = require('../src');
+const { Ledger, FileTailer, startReceiver, defaultDataFile, importFile, suggestReport } = require('../src');
 const f = (n) => n.toLocaleString();
 function print(ledger) {
   const s = ledger.summary();
@@ -24,11 +24,18 @@ if (a === 'serve') {
     console.log(`OTLP/HTTP (json) receiver on http://127.0.0.1:${r.port} (/v1/logs, /v1/traces), storing to ${file} (${ledger.events.size} events loaded)`);
     if (copilotFile) { importFile(copilotFile, ledger, { file, onEvents: () => print(ledger) }); console.log(`following Copilot file ${copilotFile}`); }
   }, (e) => { console.error(e.code === 'EADDRINUSE' ? `port ${port} already in use (receiver already running?)` : e.message); process.exit(1); });
+} else if (a === 'suggest') {
+  // tallyscope-ai suggest [usage.jsonl] [today|7d|30d] [claude-code|copilot]: every suggestion rule's measurements, for tuning
+  const rest = process.argv.slice(3), range = rest.find((x) => ['today', '7d', '30d'].includes(x)), source = rest.find((x) => ['claude-code', 'copilot'].includes(x));
+  const file = rest.find((x) => x !== range && x !== source) || defaultDataFile();
+  const ledger = new Ledger();
+  new FileTailer(file, ledger).poll();
+  console.log(suggestReport([...ledger.events.values()], { range, source }));
 } else if (a) {
   const ledger = new Ledger();
   new FileTailer(a, ledger).poll();
   print(ledger);
 } else {
-  console.error('usage: tallyscope-ai <usage.jsonl|otel-logs.jsonl|copilot-otel.jsonl> | tallyscope-ai serve [port]');
+  console.error('usage: tallyscope-ai <usage.jsonl|otel-logs.jsonl|copilot-otel.jsonl> | tallyscope-ai serve [port] | tallyscope-ai suggest [usage.jsonl] [today|7d|30d] [claude-code|copilot]');
   process.exit(1);
 }
