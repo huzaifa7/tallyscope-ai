@@ -6,16 +6,17 @@ const { extractUsageEvents } = require('./ingest');
 class FileTailer {
   constructor(path, ledger) { this.path = path; this.ledger = ledger; this.offset = 0; this.carry = ''; }
   poll() {
-    let st;
-    try { st = fs.statSync(this.path); } catch { return 0; }
-    if (st.size < this.offset) { this.offset = 0; this.carry = ''; } // truncated/rotated
-    if (st.size === this.offset) return 0;
-    const fd = fs.openSync(this.path, 'r');
+    let fd;
+    try { fd = fs.openSync(this.path, 'r'); } catch { return 0; }
     try {
-      const buf = Buffer.alloc(st.size - this.offset);
-      fs.readSync(fd, buf, 0, buf.length, this.offset);
-      this.offset = st.size;
-      const text = this.carry + buf.toString('utf8');
+      // Size is read from the open file, so a rotation between the check and the read cannot mix two files.
+      const { size } = fs.fstatSync(fd);
+      if (size < this.offset) { this.offset = 0; this.carry = ''; } // truncated/rotated
+      if (size === this.offset) return 0;
+      const buf = Buffer.alloc(size - this.offset);
+      const read = fs.readSync(fd, buf, 0, buf.length, this.offset);
+      this.offset += read;
+      const text = this.carry + buf.toString('utf8', 0, read);
       const lines = text.split('\n');
       this.carry = lines.pop(); // possibly partial
       let added = 0;

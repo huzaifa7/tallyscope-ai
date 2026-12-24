@@ -506,6 +506,7 @@
   }
 
   window.addEventListener('message', (ev) => {
+    if (ev.origin !== window.origin) return; // VS Code delivers the extension host's messages with the page's own origin
     const m = ev.data;
     if (!m || m.type !== 'data' || m.data.range !== range) return; // ignore a stale reply to an earlier range click
     if (source && m.data.source !== source) return; // ... or to an earlier tool click
