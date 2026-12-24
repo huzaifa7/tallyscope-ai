@@ -8,6 +8,10 @@ See what your AI coding agents use: tokens, cost and AI Credits for Claude Code 
 
 *Sample data. Claude Code (top, reported USD) and GitHub Copilot (bottom, reported AI Credits).*
 
+![Top 5 skills and tool usage on the dashboard, shown with sample data](packages/vscode-extension/media/dashboard-skills.png)
+
+*Sample data. The top 5 skills chart, further down the dashboard.*
+
 - `packages/core`: VS Code-independent ingest, ledger and receiver for Claude Code and GitHub Copilot OpenTelemetry (`npm test`; CLI: `node packages/core/bin/tallyscope-ai.js <usage.jsonl|otel-logs.jsonl|copilot-otel.jsonl>`).
 - `packages/vscode-extension`: status bar (today's Claude Code cost, Copilot AI Credits and requests), a dashboard panel (including a "Ways to reduce cost" card with suggestions from your own usage) and a text summary. Tails the usage file. The receiver starts automatically when VS Code starts (setting `tallyscope.autostart`), or run `Tallyscope AI: Start receiver`; it is detached, so it keeps collecting after VS Code closes. See Install below.
 - Usage file: `~/.tallyscope-ai/usage.jsonl` (override with `TALLYSCOPE_FILE` or the `tallyscope.file` setting). `serve` appends each new request to it and reloads it on startup; readers tail it. Whitelisted usage fields only: no email, account IDs, repository names or prompt content.
@@ -30,7 +34,7 @@ See what your AI coding agents use: tokens, cost and AI Credits for Claude Code 
 npm install
 npm test
 npm run package          # builds dist/ and writes packages/vscode-extension/tallyscope-ai-<version>.vsix
-code --install-extension packages/vscode-extension/tallyscope-ai-0.0.3.vsix
+code --install-extension packages/vscode-extension/tallyscope-ai-0.0.4.vsix
 ```
 
 Then reload the VS Code window. To iterate on the extension without installing it, run `npm run build` and start a development host with `code --extensionDevelopmentPath=packages/vscode-extension .`. The build bundles `tallyscope-ai-core` into `dist/extension.js` and the receiver into `dist/receiver.js` (a separate file, because it runs as its own detached `node` process that outlives VS Code).

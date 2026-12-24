@@ -2,7 +2,7 @@
   "name": "tallyscope-ai",
   "displayName": "Tallyscope AI",
   "description": "Local-first Claude Code and GitHub Copilot usage dashboard: status bar, dashboard panel and a local OpenTelemetry receiver.",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "publisher": "huzaifa-dev",
   "license": "MIT",
   "repository": { "type": "git", "url": "https://github.com/huzaifa7/tallyscope-ai.git", "directory": "packages/vscode-extension" },

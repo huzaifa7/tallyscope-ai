@@ -1,7 +1,7 @@
 'use strict';
 // GitHub Copilot (VS Code Agent Host and Copilot CLI share one runtime) -> UsageEvents.
 // Copilot sends OpenTelemetry TRACES. Shape verified against captures from runtime 1.0.116 (VS Code Agent Host)
-// and Copilot CLI 1.0.122, 2026-12-07:
+// and Copilot CLI 1.0.122, 2026-12-07 (skill calls: CLI 1.0.129, 2026-12-23):
 //   invoke_agent            one user prompt (its tokens and nano_aiu are the SUM of its chat children: never counted)
 //   ├─ chat <model>         one model call -> kind 'request'
 //   └─ execute_tool <name>  one tool call  -> kind 'tool'
@@ -38,8 +38,9 @@ function spanToUsageEvent(s) {
   const failed = s.statusCode === 2 || a['error.type'] !== undefined; // OTel status ERROR = 2
 
   if (op === 'execute_tool') {
-    // Documented for skill invocations and not content-capture only: the skill's name (bounded plain string).
-    const skill = str(a['github.copilot.tool.parameters.skill_name']);
+    // The skill's name (bounded plain string). Copilot CLI 1.0.129 sends gen_ai.skill.name (real capture); the VS Code
+    // monitoring docs list github.copilot.tool.parameters.skill_name, so that is read too. Neither needs content capture.
+    const skill = str(a['gen_ai.skill.name']) ?? str(a['github.copilot.tool.parameters.skill_name']);
     return { ...base, kind: 'tool', tool: str(a['gen_ai.tool.name']), success: !failed, ...(skill ? { skill: skill.trim().slice(0, 80) } : {}) };
   }
   if (op !== 'chat') return null;

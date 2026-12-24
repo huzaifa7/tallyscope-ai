@@ -4,11 +4,21 @@ A local-first dashboard for your Claude Code and GitHub Copilot usage. Nothing l
 
 ![Tallyscope AI dashboard, shown with sample data](media/dashboard.png)
 
-*Sample data. The dashboard shows spend, requests, cache hit rate, failed attempts and time to first token, with charts by model, query source and tool, and tables of your most expensive sessions and prompts.*
+*Sample data. The dashboard shows spend, requests, cache hit rate, failed attempts and time to first token, suggestions for reducing cost, charts by model, query source, tool and skill, and tables of your most expensive sessions and prompts.*
 
 ![The GitHub Copilot view of the dashboard, with spend in AI Credits, shown with sample data](media/dashboard-copilot.png)
 
 *Sample data. The GitHub Copilot tab: the same dashboard, with spend in AI Credits as Copilot reports them.*
+
+![Top 5 skills and tool usage on the dashboard, shown with sample data](media/dashboard-skills.png)
+
+*Sample data. The top 5 skills chart.*
+
+## Suggestions and skills
+
+- **Ways to reduce cost** flags up to five patterns in your own usage, such as a low cache hit rate or a pricier model handling light requests. It needs at least 20 requests in the selected period.
+- **Top 5 skills** shows the most used skills with their cost. For Claude Code the cost is what it reports for requests made while the skill was active. Third-party plugin skills can appear as `third-party` unless you set `OTEL_LOG_TOOL_DETAILS=1`, which also exports tool parameters (Tallyscope keeps only the skill name).
+- For GitHub Copilot the skill cost is an estimate, and only skills the model invokes are counted: a skill you start with a slash command may be missed.
 
 ## Prerequisites
 
